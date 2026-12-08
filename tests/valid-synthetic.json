@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "schemaVersion": 1,
+    "statisticsPatch": "19.1b",
+    "generatedAt": 1796760509913,
+    "testOnly": true
+  },
+  "patch": {
+    "patch": "19.1",
+    "b_patch_version": "b"
+  },
+  "index": {
+    "tft_set": "TFTSet19",
+    "cluster_id": 999,
+    "cluster_info": [
+      {
+        "Cluster": 999001,
+        "units_string": "TEST_UnitA,TEST_UnitB",
+        "name_string": "TEST_UnitA",
+        "traits_string": "TEST_Trait"
+      }
+    ]
+  },
+  "unitTable": {
+    "_metadata": {
+      "set": "TFTSet19",
+      "patch": "19.1b"
+    },
+    "units": [
+      {
+        "apiName": "TEST_UnitA",
+        "name": "Unidade de teste A",
+        "code": "abc"
+      },
+      {
+        "apiName": "TEST_UnitB",
+        "name": "Unidade de teste B",
+        "code": "abd"
+      }
+    ]
+  },
+  "localizedNames": {
+    "TEST_UnitA": "Composicao sintetica de teste"
+  },
+  "details": {
+    "999001": {
+      "tft_set": "TFTSet19",
+      "cluster_id": 999,
+      "queue_id": 1100,
+      "results": {
+        "cluster": "999001",
+        "placements": [
+          {
+            "avg": 4.2,
+            "count": 1500
+          }
+        ],
+        "final_levels": [
+          {
+            "level": 4,
+            "count": 1500
+          }
+        ],
+        "early_options": {
+          "4": [
+            {
+              "unit_list": "TEST_UnitA&TEST_UnitB",
+              "count": 1500,
+              "avg": 4.2
+            }
+          ]
+        },
+        "options": {},
+        "levels": [],
+        "rerolls": {},
+        "builds": [],
+        "positioning": {}
+      }
+    }
+  }
+}
