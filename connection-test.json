@@ -1,0 +1,6 @@
+{
+    "service": "TFT Companion",
+    "schemaVersion": 1,
+    "status": "online",
+    "testOnly": true
+}
