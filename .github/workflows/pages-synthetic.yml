@@ -1,0 +1,91 @@
+name: Validate Pages with a synthetic snapshot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pages-synthetic.yml
+      - tests/valid-synthetic.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-meta-pages
+  cancel-in-progress: false
+
+jobs:
+  synthetic:
+    if: github.repository == 'alexd220102010-ops/tft-companion-updates' && github.ref == 'refs/heads/main' && vars.ORACLE_ENABLE_METATFT_PAGES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Verify Pages is reserved for the synthetic test
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          test "${BASE_URL%/}" = "https://alexd220102010-ops.github.io/tft-companion-updates"
+          status=$(curl --proto '=https' --max-time 30 -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/meta.package")
+          test "$status" = 404
+      - name: Build only the synthetic package
+        run: |
+          python3 - <<'PY'
+          import gzip
+          import hashlib
+          import json
+          import time
+          from pathlib import Path
+
+          data = json.loads(Path("tests/valid-synthetic.json").read_text())
+          assert data["metadata"]["testOnly"] is True
+          assert data["metadata"]["schemaVersion"] == 1
+          assert all(unit["apiName"].startswith("TEST_") for unit in data["unitTable"]["units"])
+          data["metadata"]["generatedAt"] = int(time.time() * 1000)
+          payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+          root = Path("pages")
+          root.mkdir()
+          (root / ".nojekyll").touch()
+          (root / "index.html").write_text(
+              '<!doctype html><html lang="pt-BR"><meta charset="utf-8">'
+              '<title>TFT Oracle</title><h1>TFT Oracle</h1>'
+              '<p><a href="synthetic.package">Pacote sintético de validação</a></p></html>',
+              encoding="utf-8",
+          )
+          (root / "synthetic.package").write_bytes(
+              hashlib.sha256(payload).hexdigest().encode() + b"\n" + gzip.compress(payload, mtime=0)
+          )
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Compare bytes over HTTPS and confirm production remains empty
+        env:
+          DEPLOYED_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          base="${DEPLOYED_URL%/}"
+          test "$base" = "https://alexd220102010-ops.github.io/tft-companion-updates"
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl --proto '=https' --max-time 20 --max-filesize 1048576 -sS -o "$RUNNER_TEMP/synthetic.package" -w '%{http_code}' "$base/synthetic.package") || status=000
+            if [[ "$status" == 200 ]] && cmp -s pages/synthetic.package "$RUNNER_TEMP/synthetic.package"; then
+              production=$(curl --proto '=https' --max-time 20 -sS -o /dev/null -w '%{http_code}' "$base/meta.package")
+              test "$production" = 404
+              exit
+            fi
+            sleep 10
+          done
+          exit 1
